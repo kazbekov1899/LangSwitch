@@ -1,40 +1,32 @@
-//! Версия для macOS: значок в строке меню, все настройки — в его меню.
+//! Версия для macOS: значок в строке меню и окно настроек.
 
 mod autostart;
 mod config;
 mod ffi;
 mod keys;
+mod settings;
 mod sources;
 
-use std::cell::RefCell;
+use std::cell::OnceCell;
 use std::fs::File;
 use std::process::Command;
 
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Sel};
-use objc2::{define_class, msg_send, sel, AnyThread, MainThreadMarker, MainThreadOnly};
+use objc2::{define_class, msg_send, sel, AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
-    NSAlert, NSApplication, NSApplicationActivationPolicy, NSControlStateValueOn, NSImage, NSMenu, NSMenuDelegate,
-    NSMenuItem, NSStatusBar, NSVariableStatusItemLength,
+    NSAlert, NSApplication, NSApplicationActivationPolicy, NSApplicationDelegate, NSControlStateValueOn, NSImage, NSMenu,
+    NSMenuDelegate, NSMenuItem, NSPopUpButton, NSSlider, NSStatusBar, NSVariableStatusItemLength, NSWindowDelegate,
 };
-use objc2_foundation::{ns_string, NSData, NSObject, NSObjectProtocol, NSSize, NSString, NSTimer};
+use objc2_foundation::{ns_string, NSData, NSNotification, NSObject, NSObjectProtocol, NSSize, NSString, NSTimer};
 
-use keys::KEYS;
-use sources::Source;
-
-const HOLD_CHOICES: [u32; 7] = [100, 150, 200, 250, 300, 400, 500];
-/// tag пункта меню = клавиша * TAG_STEP + (0 — «не использовать», иначе номер раскладки + 1).
-const TAG_STEP: isize = 1000;
-
-thread_local! {
-    /// Раскладки, показанные в открытом меню: на них ссылаются tag пунктов.
-    static SHOWN: RefCell<Vec<Source>> = const { RefCell::new(Vec::new()) };
-}
+use settings::Settings;
 
 define_class!(
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
     #[name = "LangSwitchController"]
+    #[ivars = OnceCell<Settings>]
     struct Controller;
 
     unsafe impl NSObjectProtocol for Controller {}
@@ -46,22 +38,45 @@ define_class!(
         }
     }
 
+    unsafe impl NSApplicationDelegate for Controller {
+        /// Повторный запуск уже работающей программы открывает настройки.
+        #[unsafe(method(applicationShouldHandleReopen:hasVisibleWindows:))]
+        fn reopen(&self, _app: &NSApplication, _visible: bool) -> bool {
+            self.show();
+            false
+        }
+    }
+
+    unsafe impl NSWindowDelegate for Controller {
+        /// Пока окно было неактивно, в системе могли добавить раскладку или выдать разрешение.
+        #[unsafe(method(windowDidBecomeKey:))]
+        fn window_did_become_key(&self, _n: &NSNotification) {
+            self.refresh();
+        }
+    }
+
     impl Controller {
+        #[unsafe(method(showSettings:))]
+        fn show_settings(&self, _item: &NSMenuItem) {
+            self.show();
+        }
+
         #[unsafe(method(pickSource:))]
-        fn pick_source(&self, item: &NSMenuItem) {
-            let tag = item.tag();
-            let (key, n) = ((tag / TAG_STEP) as usize, (tag % TAG_STEP) as usize);
-            let value = match n {
-                0 => String::new(),
-                n => SHOWN.with(|s| s.borrow().get(n - 1).map(|s| s.id.clone()).unwrap_or_default()),
-            };
-            self.save(|c| c.lang[key] = value);
+        fn pick_source(&self, popup: &NSPopUpButton) {
+            let key = popup.tag() as usize;
+            if let Some(value) = self.ivars().get().and_then(|s| s.picked(popup)) {
+                self.save(|c| c.lang[key] = value);
+            }
+            self.refresh();
         }
 
         #[unsafe(method(pickHold:))]
-        fn pick_hold(&self, item: &NSMenuItem) {
-            let ms = item.tag() as u32;
-            self.save(|c| c.hold_ms = ms);
+        fn pick_hold(&self, slider: &NSSlider) {
+            let ms = settings::hold_value(slider);
+            if ms != config::get().hold_ms {
+                self.save(|c| c.hold_ms = ms);
+            }
+            self.refresh_hold();
         }
 
         #[unsafe(method(toggleAutostart:))]
@@ -84,6 +99,7 @@ define_class!(
         fn tick(&self, timer: &NSTimer) {
             if keys::start() {
                 timer.invalidate();
+                self.refresh();
             }
         }
     }
@@ -91,8 +107,28 @@ define_class!(
 
 impl Controller {
     fn new(mtm: MainThreadMarker) -> Retained<Self> {
-        let this = Self::alloc(mtm).set_ivars(());
+        let this = Self::alloc(mtm).set_ivars(OnceCell::new());
         unsafe { msg_send![super(this), init] }
+    }
+
+    fn show(&self) {
+        self.ivars().get_or_init(|| Settings::new(self, self.mtm()));
+        self.refresh();
+        if let Some(s) = self.ivars().get() {
+            s.show();
+        }
+    }
+
+    fn refresh(&self) {
+        if let Some(s) = self.ivars().get() {
+            s.refresh();
+        }
+    }
+
+    fn refresh_hold(&self) {
+        if let Some(s) = self.ivars().get() {
+            s.refresh_hold();
+        }
     }
 
     fn save(&self, change: impl FnOnce(&mut config::Config)) {
@@ -129,51 +165,17 @@ impl Controller {
         item
     }
 
-    fn submenu(&self, menu: &NSMenu, title: &str, items: Vec<Retained<NSMenuItem>>) {
-        let sub = NSMenu::new(self.mtm());
-        for i in &items {
-            sub.addItem(i);
-        }
-        let parent = self.item(title, None, 0, false);
-        parent.setSubmenu(Some(&sub));
-        menu.addItem(&parent);
-    }
-
-    /// Меню строится заново при каждом открытии: список раскладок и права могли измениться.
+    /// Меню строится заново при каждом открытии: права и автозапуск могли измениться.
     fn fill(&self, menu: &NSMenu) {
         menu.removeAllItems();
-        let cfg = config::get();
-        let list = sources::installed();
         let separator = || menu.addItem(&NSMenuItem::separatorItem(self.mtm()));
 
         if !keys::running() {
-            menu.addItem(&self.item("⚠️ Разрешить «Мониторинг ввода»…", Some(sel!(openPrivacy:)), 0, false));
+            menu.addItem(&self.item("⚠️ Нет доступа к клавиатуре…", Some(sel!(openPrivacy:)), 0, false));
             separator();
         }
 
-        for (k, key) in KEYS.iter().enumerate() {
-            let value = &cfg.lang[k];
-            let active = sources::resolve(value, &list).filter(|_| !value.is_empty());
-            let base = k as isize * TAG_STEP;
-            let pick = Some(sel!(pickSource:));
-            let mut items = vec![self.item("Не использовать", pick, base, value.is_empty())];
-            for (i, s) in list.iter().enumerate() {
-                items.push(self.item(&s.name, pick, base + i as isize + 1, active == Some(s)));
-            }
-            let title = match active {
-                Some(s) => format!("{} → {}", key.name, s.name),
-                None if value.is_empty() => key.name.to_string(),
-                None => format!("{} → {value} (не добавлен)", key.name),
-            };
-            self.submenu(menu, &title, items);
-        }
-        separator();
-
-        let holds = HOLD_CHOICES
-            .iter()
-            .map(|&ms| self.item(&format!("{ms} мс"), Some(sel!(pickHold:)), ms as isize, ms == cfg.hold_ms))
-            .collect();
-        self.submenu(menu, &format!("Порог удержания: {} мс", cfg.hold_ms), holds);
+        menu.addItem(&self.item("Настройки…", Some(sel!(showSettings:)), 0, false));
         menu.addItem(&self.item("Запускать при входе", Some(sel!(toggleAutostart:)), 0, autostart::enabled()));
         separator();
 
@@ -181,7 +183,6 @@ impl Controller {
         let quit = self.item("Завершить", Some(sel!(terminate:)), 0, false);
         unsafe { quit.setTarget(Some(&NSApplication::sharedApplication(self.mtm()))) };
         menu.addItem(&quit);
-        SHOWN.with(|s| *s.borrow_mut() = list);
     }
 }
 
@@ -201,6 +202,7 @@ pub fn main() {
     autostart::refresh();
 
     let controller = Controller::new(mtm);
+    app.setDelegate(Some(objc2::runtime::ProtocolObject::from_ref(&*controller)));
     let menu = NSMenu::new(mtm);
     menu.setDelegate(Some(objc2::runtime::ProtocolObject::from_ref(&*controller)));
 
