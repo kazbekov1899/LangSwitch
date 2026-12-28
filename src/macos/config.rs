@@ -6,8 +6,8 @@ use std::{fs, io};
 
 use super::keys::{KEYS, KEY_COUNT};
 
-const HOLD_MIN: u32 = 50;
-const HOLD_MAX: u32 = 1000;
+pub const HOLD_MIN: u32 = 50;
+pub const HOLD_MAX: u32 = 1000;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Config {

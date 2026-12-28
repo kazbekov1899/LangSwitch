@@ -39,7 +39,8 @@ Requires macOS 11 or later, Apple Silicon or Intel.
    "System Settings → Privacy & Security" and click "Open Anyway".
 3. Allow "Input Monitoring" for LangSwitch in the same section. If macOS offers to restart the app, agree.
 
-All settings are in the menu of the menu bar icon and are stored in
+Click the menu bar icon and choose "Настройки…" (Settings) to pick keys, languages and the hold threshold.
+Launching LangSwitch again also opens this window. Settings are stored in
 `~/Library/Application Support/LangSwitch/config.ini`.
 
 - After an update you need to grant "Input Monitoring" again: remove LangSwitch from the list and add it
