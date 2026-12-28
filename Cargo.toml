@@ -1,0 +1,23 @@
+[package]
+name = "langswitch"
+version = "2.1.0"
+edition = "2021"
+description = "LangSwitch — переключение языка ввода коротким нажатием Shift/Ctrl/Alt"
+build = "build.rs"
+
+[[bin]]
+name = "LangSwitch"
+path = "src/main.rs"
+
+# Windows-версия без зависимостей: нужные функции Win32 объявлены в src/windows/win.rs.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSGeometry", "NSObject", "NSString", "NSTimer", "objc2-core-foundation"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAlert", "NSApplication", "NSButton", "NSCell", "NSControl", "NSImage", "NSMenu", "NSMenuItem", "NSResponder", "NSRunningApplication", "NSStatusBar", "NSStatusBarButton", "NSStatusItem", "NSView", "objc2-core-foundation"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

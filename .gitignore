@@ -1,0 +1,5 @@
+/target/
+/dist/
+.DS_Store
+# исходные файлы логотипа: рабочие копии лежат в assets/
+/logo v2 for *.ico

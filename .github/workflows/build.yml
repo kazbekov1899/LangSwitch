@@ -1,0 +1,70 @@
+name: Сборка
+
+# Каждый push и pull request: тесты и готовые файлы для Windows и macOS (вкладка Artifacts).
+# Тег v* дополнительно создаёт релиз с этими файлами.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - name: Проверка ресурсов exe
+        shell: pwsh
+        run: |
+          $v = (Get-Item target/release/LangSwitch.exe).VersionInfo
+          if ($v.ProductName -ne 'LangSwitch') { throw 'в exe нет сведений о версии' }
+          "LangSwitch $($v.FileVersion)"
+      - name: Архив
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive target/release/LangSwitch.exe dist/LangSwitch-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/LangSwitch-windows.zip
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked
+      - run: bash packaging/macos/package.sh
+      - name: Проверка запуска
+        run: |
+          dist/LangSwitch.app/Contents/MacOS/LangSwitch &
+          pid=$!
+          sleep 5
+          kill -0 $pid
+          kill $pid
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/LangSwitch-macos.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "LangSwitch $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
