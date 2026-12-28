@@ -1,70 +1,72 @@
 # LangSwitch
 
-Включает нужный язык ввода коротким нажатием клавиши-модификатора. Каждому языку — своя клавиша,
-поэтому не нужно помнить, какая раскладка включена сейчас.
+**English** | [Қазақша](README.kk.md) | [Русский](README.ru.md)
 
-| Нажатие | Windows | macOS |
+Switches to the input language you want with a short tap of a modifier key. Each language has its own
+key, so you never need to remember which layout is active.
+
+| Tap | Windows | macOS |
 |---|---|---|
-| левый Shift | русский | русский |
-| правый Shift | английский | английский |
-| правый Ctrl / правый Option | казахский | казахский |
+| Left Shift | Russian | Russian |
+| Right Shift | English | English |
+| Right Ctrl / Right Option | Kazakh | Kazakh |
 
-Клавиши и языки настраиваются. Удержание дольше порога (150 мс), сочетание с другой клавишей
-или щелчок мышью — обычная работа клавиши: Shift+буква, Ctrl+C, Shift+щелчок.
+Keys and languages are configurable. Holding the key longer than the threshold (150 ms), combining it
+with another key or clicking the mouse works as usual: Shift+letter, Ctrl+C, Shift+click.
 
-Готовые файлы — на странице [Releases](../../releases).
+Downloads are published on the [Releases](../../releases) page. The app interface is in Russian.
 
 ## Windows
 
-Распакуйте `LangSwitch-windows.zip` в любую папку и запустите `LangSwitch.exe`. Установка не нужна,
-настройки хранятся в `LangSwitch.ini` рядом с программой.
+Unpack `LangSwitch-windows.zip` into any folder and run `LangSwitch.exe`. There is nothing to install;
+settings are stored in `LangSwitch.ini` next to the program.
 
-- Двойной щелчок по значку в трее — настройки, правый щелчок — меню.
-- Файл не подписан, поэтому SmartScreen может показать предупреждение: «Подробнее» → «Выполнить в любом случае».
-- В окнах, запущенных от администратора, язык переключает только LangSwitch, тоже запущенный
-  от администратора (пункт в меню трея). Автозапуск, включённый в этом режиме, сохраняет эти права.
+- Double-click the tray icon for settings, right-click it for the menu.
+- The file is not signed, so SmartScreen may show a warning: "More info" → "Run anyway".
+- In windows running as administrator, only a LangSwitch that also runs as administrator can switch the
+  language (tray menu item "Перезапустить от администратора", restart as administrator). Autostart
+  enabled in this mode keeps these rights.
 
 ## macOS
 
-Нужна macOS 11 или новее, Apple Silicon или Intel.
+Requires macOS 11 or later, Apple Silicon or Intel.
 
-1. Распакуйте `LangSwitch-macos.zip` и перенесите `LangSwitch.app` в «Программы».
-2. Запустите. Программа не заверена Apple, поэтому macOS её заблокирует: откройте
-   «Системные настройки → Конфиденциальность и безопасность» и нажмите «Всё равно открыть».
-3. Разрешите LangSwitch «Мониторинг ввода» в том же разделе. Если macOS предложит перезапустить
-   программу — согласитесь.
+1. Unpack `LangSwitch-macos.zip` and move `LangSwitch.app` to Applications.
+2. Run it. The app is not notarized by Apple, so macOS will block it: open
+   "System Settings → Privacy & Security" and click "Open Anyway".
+3. Allow "Input Monitoring" for LangSwitch in the same section. If macOS offers to restart the app, agree.
 
-Все настройки — в меню значка в строке меню; хранятся в
+All settings are in the menu of the menu bar icon and are stored in
 `~/Library/Application Support/LangSwitch/config.ini`.
 
-- После обновления разрешение «Мониторинг ввода» нужно выдать заново: удалите LangSwitch из списка
-  и добавьте снова. Так macOS поступает с программами без сертификата разработчика.
-- Пока курсор стоит в поле пароля, язык не переключается: macOS скрывает нажатия в таких полях.
+- After an update you need to grant "Input Monitoring" again: remove LangSwitch from the list and add it
+  back. This is how macOS treats apps without a developer certificate.
+- The language does not switch while the cursor is in a password field: macOS hides key presses there.
 
-## Приватность
+## Privacy
 
-LangSwitch смотрит только на то, какая клавиша нажата и отпущена, чтобы отличить короткое нажатие
-от сочетания. Нажатия никуда не записываются и не отправляются, в сеть программа не обращается.
+LangSwitch only looks at which key is pressed and released, to tell a short tap from a combination.
+Key presses are never recorded or sent anywhere, and the app does not access the network.
 
-## Сборка
+## Building
 
-Нужен [Rust](https://rustup.rs).
+Requires [Rust](https://rustup.rs).
 
 ```powershell
 .\build.ps1                        # Windows → dist\LangSwitch.exe
 ```
 
 ```bash
-bash packaging/macos/package.sh    # macOS → dist/LangSwitch.app и LangSwitch-macos.zip
+bash packaging/macos/package.sh    # macOS → dist/LangSwitch.app and LangSwitch-macos.zip
 ```
 
-Тесты: `cargo test`. GitHub Actions собирает обе версии на каждый push, а тег вида `v2.1.0`
-создаёт релиз.
+Tests: `cargo test`. GitHub Actions builds both versions on every push, and a tag such as `v2.1.0`
+creates a release.
 
-| Где | Что |
+| Where | What |
 |---|---|
-| `src/tap.rs` | распознавание короткого нажатия, общее для обеих систем |
-| `src/windows/` | трей, окно настроек, Raw Input |
-| `src/macos/` | строка меню, event tap, источники ввода |
-| `build.rs` | ресурсы exe без rc.exe и windres |
-| `tools/make-icons.ps1` | иконки `.ico` из PNG |
+| `src/tap.rs` | short tap detection, shared by both systems |
+| `src/windows/` | tray, settings window, Raw Input |
+| `src/macos/` | menu bar, event tap, input sources |
+| `build.rs` | exe resources without rc.exe or windres |
+| `tools/make-icons.ps1` | `.ico` icons from PNG |
