@@ -33,7 +33,7 @@
 
 Нужна macOS 11 или новее, Apple Silicon или Intel.
 
-1. Распакуйте `LangSwitch-macos.zip` и перенесите `LangSwitch.app` в «Программы».
+1. Откройте `LangSwitch-macos.dmg` и перетащите `LangSwitch.app` в «Программы».
 2. Запустите. Программа не заверена Apple, поэтому macOS её заблокирует: откройте
    «Системные настройки → Конфиденциальность и безопасность» и нажмите «Всё равно открыть».
 3. Разрешите LangSwitch «Мониторинг ввода» в том же разделе. Если macOS предложит перезапустить
@@ -61,7 +61,7 @@ LangSwitch смотрит только на то, какая клавиша на
 ```
 
 ```bash
-bash packaging/macos/package.sh    # macOS → dist/LangSwitch.app и LangSwitch-macos.zip
+bash packaging/macos/package.sh    # macOS → dist/LangSwitch.app, LangSwitch-macos.zip и .dmg
 ```
 
 Тесты: `cargo test`. GitHub Actions собирает обе версии на каждый push, а тег вида `v2.1.0`

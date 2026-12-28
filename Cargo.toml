@@ -1,6 +1,6 @@
 [package]
 name = "langswitch"
-version = "2.1.0"
+version = "2.2.0"
 edition = "2021"
 description = "LangSwitch — переключение языка ввода коротким нажатием Shift/Ctrl/Alt"
 build = "build.rs"
