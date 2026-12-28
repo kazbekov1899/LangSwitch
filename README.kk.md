@@ -33,7 +33,7 @@
 
 macOS 11 немесе одан жаңа нұсқа қажет, Apple Silicon немесе Intel.
 
-1. `LangSwitch-macos.zip` мұрағатын ашып, `LangSwitch.app` бағдарламасын «Applications» қалтасына көшіріңіз.
+1. `LangSwitch-macos.dmg` файлын ашып, `LangSwitch.app` бағдарламасын «Applications» қалтасына сүйреп апарыңыз.
 2. Іске қосыңыз. Бағдарламаны Apple растамаған, сондықтан macOS оны бұғаттайды:
    «System Settings → Privacy & Security» бөлімін ашып, «Open Anyway» түймесін басыңыз.
 3. Сол бөлімде LangSwitch үшін «Input Monitoring» рұқсатын беріңіз. macOS бағдарламаны қайта іске қосуды
@@ -61,7 +61,7 @@ LangSwitch қысқа басуды пернелер тіркесімінен а�
 ```
 
 ```bash
-bash packaging/macos/package.sh    # macOS → dist/LangSwitch.app және LangSwitch-macos.zip
+bash packaging/macos/package.sh    # macOS → dist/LangSwitch.app, LangSwitch-macos.zip және .dmg
 ```
 
 Тесттер: `cargo test`. GitHub Actions әр push кезінде екі нұсқаны да құрастырады, ал `v2.1.0`

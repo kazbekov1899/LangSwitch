@@ -52,7 +52,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: macos
-          path: dist/LangSwitch-macos.zip
+          path: |
+            dist/LangSwitch-macos.zip
+            dist/LangSwitch-macos.dmg
           if-no-files-found: error
 
   release:

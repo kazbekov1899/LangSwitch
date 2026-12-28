@@ -1,5 +1,6 @@
 #!/bin/bash
-# Собирает dist/LangSwitch.app (универсальный: Apple Silicon + Intel) и dist/LangSwitch-macos.zip.
+# Собирает dist/LangSwitch.app (универсальный: Apple Silicon + Intel), dist/LangSwitch-macos.zip
+# и dist/LangSwitch-macos.dmg.
 # Нужны Rust и Xcode Command Line Tools.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -13,7 +14,7 @@ done
 
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 app=dist/LangSwitch.app
-rm -rf "$app" dist/LangSwitch-macos.zip
+rm -rf "$app" dist/LangSwitch-macos.zip dist/LangSwitch-macos.dmg
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 
 lipo -create -output "$app/Contents/MacOS/LangSwitch" \
@@ -35,4 +36,12 @@ rm -rf "$work"
 codesign --force --sign - --identifier app.langswitch.LangSwitch "$app"
 codesign --verify --strict "$app"
 ditto -c -k --keepParent "$app" dist/LangSwitch-macos.zip
-echo "dist/LangSwitch-macos.zip — LangSwitch $version"
+
+# Образ диска: программа и ярлык «Программ», куда её перетаскивают.
+work=$(mktemp -d)
+ditto "$app" "$work/LangSwitch.app"
+ln -s /Applications "$work/Applications"
+hdiutil create -quiet -volname "LangSwitch $version" -srcfolder "$work" -fs HFS+ -format UDZO dist/LangSwitch-macos.dmg
+rm -rf "$work"
+hdiutil verify -quiet dist/LangSwitch-macos.dmg
+echo "dist/LangSwitch-macos.zip, dist/LangSwitch-macos.dmg — LangSwitch $version"

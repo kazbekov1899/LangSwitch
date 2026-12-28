@@ -34,7 +34,7 @@ settings are stored in `LangSwitch.ini` next to the program.
 
 Requires macOS 11 or later, Apple Silicon or Intel.
 
-1. Unpack `LangSwitch-macos.zip` and move `LangSwitch.app` to Applications.
+1. Open `LangSwitch-macos.dmg` and drag `LangSwitch.app` to Applications.
 2. Run it. The app is not notarized by Apple, so macOS will block it: open
    "System Settings → Privacy & Security" and click "Open Anyway".
 3. Allow "Input Monitoring" for LangSwitch in the same section. If macOS offers to restart the app, agree.
@@ -61,7 +61,7 @@ Requires [Rust](https://rustup.rs).
 ```
 
 ```bash
-bash packaging/macos/package.sh    # macOS → dist/LangSwitch.app and LangSwitch-macos.zip
+bash packaging/macos/package.sh    # macOS → dist/LangSwitch.app, LangSwitch-macos.zip and .dmg
 ```
 
 Tests: `cargo test`. GitHub Actions builds both versions on every push, and a tag such as `v2.1.0`
