@@ -29,6 +29,8 @@ settings are stored in `LangSwitch.ini` next to the program.
 
 ## macOS
 
+> The macOS version is still being tested and is not in Releases yet.
+
 Requires macOS 11 or later, Apple Silicon or Intel.
 
 1. Unpack `LangSwitch-macos.zip` and move `LangSwitch.app` to Applications.

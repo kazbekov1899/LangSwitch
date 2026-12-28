@@ -28,6 +28,8 @@
 
 ## macOS
 
+> Версия для macOS ещё проверяется, в Releases её пока нет.
+
 Нужна macOS 11 или новее, Apple Silicon или Intel.
 
 1. Распакуйте `LangSwitch-macos.zip` и перенесите `LangSwitch.app` в «Программы».

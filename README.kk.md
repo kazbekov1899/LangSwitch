@@ -28,6 +28,8 @@
 
 ## macOS
 
+> macOS нұсқасы әлі тексерілуде, Releases бетінде әзірге жоқ.
+
 macOS 11 немесе одан жаңа нұсқа қажет, Apple Silicon немесе Intel.
 
 1. `LangSwitch-macos.zip` мұрағатын ашып, `LangSwitch.app` бағдарламасын «Applications» қалтасына көшіріңіз.

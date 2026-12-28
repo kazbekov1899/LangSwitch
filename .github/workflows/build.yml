@@ -1,7 +1,8 @@
 name: Сборка
 
 # Каждый push и pull request: тесты и готовые файлы для Windows и macOS (вкладка Artifacts).
-# Тег v* дополнительно создаёт релиз с этими файлами.
+# Тег v* дополнительно создаёт релиз. Пока в него входит только Windows: версия для macOS
+# ещё не проверена на настоящем Mac. Когда проверим — вернуть macos в needs и убрать name.
 on:
   push:
     branches: ["**"]
@@ -56,15 +57,15 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, macos]
+    needs: [windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
+          name: windows
           path: files
-          merge-multiple: true
       - run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "LangSwitch $GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
