@@ -12,7 +12,7 @@ key, so you never need to remember which layout is active.
 | Right Ctrl / Right Option | Kazakh | Kazakh |
 
 Keys and languages are configurable. On Windows you can assign up to 6 different languages:
-one each for left and right Shift, Ctrl and Alt. Holding the key longer than the threshold (150 ms), combining it
+one each for left and right Shift, Ctrl and Alt. Holding the key longer than the threshold (150 ms by default, adjustable in settings), combining it
 with another key or clicking the mouse works as usual: Shift+letter, Ctrl+C, Shift+click.
 
 Downloads are published on the [Releases](../../releases) page. The app interface is in Russian.
